@@ -1,0 +1,39 @@
+.product-card {
+    display: grid;
+    grid-template-columns: 30% 50% 20%;
+    border: 2px solid blue;
+}
+
+.product-card-image {
+    border: 2px solid blue;
+    margin: 3% 3%;
+    object-fit: contain;
+    max-width: 95%;
+    max-height: 95%;
+}
+
+.product-card-title {
+    font-weight: 600;
+}
+
+.product-card-info {
+    border: 1px solid blue;
+    display: flex;
+    flex-direction: column;
+    justify-content: left;
+    text-align: left;
+    margin: 2% 0 2% 2%;
+}
+
+.product-card-discount {
+    border: 2px solid blue;
+    margin: 4% 4% 4% 0;
+}
+
+.product-card-discount div {
+    padding-top: 35%;
+}
+
+.product-card-big-discount {
+    background-color: #2E8B57;
+}

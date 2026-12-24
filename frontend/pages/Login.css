@@ -1,0 +1,12 @@
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 10%;
+    align-items: center;
+}
+
+button {
+    width: 10%;
+    height: 10%;
+}
