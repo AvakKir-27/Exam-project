@@ -21,8 +21,14 @@ class OrderRequest(BaseModel):
 def is_identity(cur) -> bool:
     """True, если orders.order_number — IDENTITY-колонка в MSSQL.
     От этого зависит, как вставлять новый заказ (OUTPUT INSERTED или явный номер)."""
-    cur.execute("SELECT COLUMNPROPERTY(OBJECT_ID('orders'), 'order_number', 'IsIdentity') AS is_id")
-    return bool(cur.fetchone()["is_id"])
+    cur.execute("""
+        SELECT is_identity
+        FROM sys.columns
+        WHERE object_id = OBJECT_ID('orders')
+          AND name = 'order_number'
+    """)
+    row = cur.fetchone()
+    return bool(row and row["is_identity"])
 
 
 @router.get("/lookups")
@@ -83,7 +89,6 @@ async def get_order(order_number: int, token: str = Header(None)):
 
 @router.post("/", status_code=201)
 async def create_order(body: OrderRequest, token: str = Header(None)):
-    """Создание заказа. Только админ."""
     requireRole(token, [Role.Administrator.value])
     if body.delivery_date and body.delivery_date < body.order_date:
         raise HTTPException(400, "Дата доставки не может быть раньше даты заказа.")
@@ -91,31 +96,43 @@ async def create_order(body: OrderRequest, token: str = Header(None)):
     conn = getConnection()
     try:
         cur = conn.cursor(as_dict=True)
+
+        # client_id и code в БД NOT NULL, а форма их не передаёт — подставляем дефолты.
+        cur.execute("SELECT TOP 1 id FROM users WHERE role_id = 3 ORDER BY id")
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(400, "В БД нет клиентов — некому привязать заказ.")
+        client_id = row["id"]
+
+        cur.execute("SELECT ISNULL(MAX(code), 800) + 1 AS n FROM orders")
+        code = cur.fetchone()["n"]
+
         if is_identity(cur):
-            # IDENTITY: номер генерирует MSSQL, OUTPUT возвращает его.
             cur.execute(
                 """
-                INSERT INTO orders (order_date, delivery_date, dp_id, status_id)
-                OUTPUT INSERTED.order_number VALUES (%s, %s, %s, %s)
+                INSERT INTO orders (order_date, delivery_date, dp_id, client_id, code, status_id)
+                OUTPUT INSERTED.order_number
+                VALUES (%s, %s, %s, %s, %s, %s)
                 """,
-                (body.order_date, body.delivery_date, body.dp_id, body.status_id),
+                (body.order_date, body.delivery_date, body.dp_id,
+                 client_id, code, body.status_id),
             )
             num = cur.fetchone()["order_number"]
         else:
-            # Обычный int: либо номер пришёл с фронта, либо берём MAX+1.
-            if body.order_number is not None:
-                if body.order_number <= 0:
-                    raise HTTPException(400, "Номер заказа должен быть больше 0.")
-                num = body.order_number
-            else:
+            if body.order_number is not None and body.order_number <= 0:
+                raise HTTPException(400, "Номер заказа должен быть больше 0.")
+            num = body.order_number
+            if num is None:
                 cur.execute("SELECT ISNULL(MAX(order_number), 0) + 1 AS n FROM orders")
                 num = cur.fetchone()["n"]
             cur.execute(
                 """
-                INSERT INTO orders (order_number, order_date, delivery_date, dp_id, status_id)
-                VALUES (%s, %s, %s, %s, %s)
+                INSERT INTO orders (order_number, order_date, delivery_date, dp_id,
+                                    client_id, code, status_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
                 """,
-                (num, body.order_date, body.delivery_date, body.dp_id, body.status_id),
+                (num, body.order_date, body.delivery_date, body.dp_id,
+                 client_id, code, body.status_id),
             )
         conn.commit()
         return {"order_number": num}
