@@ -1,39 +1,73 @@
 .product-card {
     display: grid;
-    grid-template-columns: 30% 50% 20%;
-    border: 2px solid blue;
+    grid-template-columns: 30% 50% 15%;
+    gap: 16px;
+    border: 2px solid #ca6060;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+    text-align: center;
 }
 
-.product-card-image {
-    border: 2px solid blue;
-    margin: 3% 3%;
-    object-fit: contain;
-    max-width: 95%;
-    max-height: 95%;
+.product-card.editable {
+    cursor: pointer;
 }
 
-.product-card-title {
-    font-weight: 600;
+.product-image {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    border: 2px solid #461414;
+    padding: 2px;
 }
 
-.product-card-info {
-    border: 1px solid blue;
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+.product-details {
     display: flex;
     flex-direction: column;
-    justify-content: left;
     text-align: left;
-    margin: 2% 0 2% 2%;
+    gap: 8px;
+    border: 1px solid #020101;
+    padding: 8px;
 }
 
-.product-card-discount {
-    border: 2px solid blue;
-    margin: 4% 4% 4% 0;
+.product-discount {
+    width: 100%;
+    height: auto;
+    color: #1b3611;
+    border: 2px solid #461414;
+    padding: 2px;
+    border-radius: 4px;
 }
 
-.product-card-discount div {
-    padding-top: 35%;
+.product-discount label {
+    justify-content: center;
+    display: flex;
+    align-items: center;
+    padding-top: 75px;
 }
 
-.product-card-big-discount {
+.product-card.discount {
     background-color: #2E8B57;
+}
+
+.product-card.notEnough {
+    background-color: #0582a1;
+}
+
+.row-price {
+    text-decoration: line-through;
+    color: #8f2525;
+}
+
+.final-price {
+    color: #000000;
 }

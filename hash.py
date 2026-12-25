@@ -1,3 +1,5 @@
+"""Одноразовая утилита: хэширует пароли в таблице users.
+Запускать после первоначальной загрузки данных в БД."""
 from passlib.context import CryptContext
 from db import getConnection
 

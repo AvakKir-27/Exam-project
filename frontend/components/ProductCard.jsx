@@ -1,76 +1,67 @@
 import { useState, useEffect } from 'react'
-import '../components/ProductCard.css'
+import './ProductCard.css'
 import placeholder from '../src/assets/picture.png'
-export default function ProductCard({product}) {
-    const {
-      category,
-      name,
-      description,
-      producer,
-      supplier,
-      price,
-      unit,
-      amount,
-      image,
-      discount
-    } = product
-    const [imgFailed, setImgFailed] = useState(false)
 
+export default function ProductCard({ product, onClick }) {
+    const {
+        name, description, price, category, producer, supplier,
+        unit, discount, amount, image
+    } = product
+    const [imageFailed, setImageFailed] = useState(false)
 
     const imageUrl = image ? `/api/images/${image}` : null
-    const src = !imageUrl || imgFailed ? placeholder : imageUrl
+    const src = !imageUrl || imageFailed ? placeholder : imageUrl
 
-    useEffect(() => {
-        setImgFailed(false)
-    }, [imageUrl])
+    // Если картинка поменялась — сбрасываем флаг ошибки, чтобы попробовать снова.
+    useEffect(() => { setImageFailed(false) }, [imageUrl])
 
+    // Если и заглушка не загрузилась — не зацикливаемся.
     const handleError = (e) => {
-        if(e.currentTarget.src === new URL(placeholder, window.location.href).href) {
-            e.currentTarget.onError = null
+        if (e.currentTarget.src === new URL(placeholder, window.location.href).href) {
+            e.currentTarget.onerror = null
             return
         }
-        setImgFailed(true)
+        setImageFailed(true)
     }
 
-    //В случае если размер скидки превышает 15%, в качестве фона необходимо применить цвет #2E8B57
-    const bigDiscount = Number(discount) > 15
-    const discountClass = "product-card"
-
-    //Если у товара снижена цена, то основная цена должна быть перечеркнута, цвет
-    //шрифта красный и рядом с ней указана итоговая цена, цвет шрифта черный.
-    const hasDiscount = Number(discount) > 0
-    const finalPrice = Number(discount) ? Number(price) * (1 - Number(discount) / 100) : null
-
+    const numPrice = Number(price)
+    const numDiscount = Number(discount)
+    const finalPrice = numDiscount > 0 ? numPrice * (1 - numDiscount / 100) : null
 
     return (
-      <div className={bigDiscount ? discountClass + " product-card-big-discount" : discountClass}>
-        <div id="photo">
-            {imageUrl ? (
-            <img src={src} alt='Фото товара' className='product-card-image' onError={handleError}></img>) : 
-            (<img src={placeholder} alt='Фото товара' className='product-card-image'></img>)
-            }
-        </div>
-        <div id="description" className='product-card-info'>
-          <p className='product-card-title'>{category} | {name}</p>
-          <p>Описание товара: {description}</p>
-          <p>Производитель: {producer}</p>
-          <p>Поставщик: {supplier}</p>
-          {hasDiscount ? 
-          <>
-            <p>Цена: <s>{price}</s> {finalPrice}</p>
-          </>
-          :
-          <p>Цена: {price}</p>
-            }
-          <p>Единица измерения: {unit}</p>
-          <p>Количество на складе: {amount}</p>
-        </div>
-        <div id="discount" className=''>
-            <div>
-                <p>Действующая скидка</p>
-                <p>{discount}%</p>
+        <div
+            className={`product-card ${numDiscount > 15 ? 'discount' : ''} ${Number(amount) <= 0 ? 'notEnough' : ''} ${onClick ? 'editable' : ''}`}
+            onClick={onClick}
+        >
+            <div className="product-image">
+                <img src={src} alt={name} onError={handleError} />
+            </div>
+            <div className="product-details">
+                <p style={{ fontWeight: 'bold' }}>{category} | {name}</p>
+                <p>Описание товара: {description}</p>
+                <p>Производитель: {producer}</p>
+                <p>Поставщик: {supplier}</p>
+                {finalPrice !== null ? (
+                    <span>
+                        Цена: <span className="row-price">{numPrice.toFixed(2)}</span>{' '}
+                        <span className="final-price">{finalPrice.toFixed(2)}</span>
+                    </span>
+                ) : (
+                    <p>Цена: {numPrice.toFixed(2)}</p>
+                )}
+                <p>Единица измерения: {unit}</p>
+                <p>Количество на складе: {amount}</p>
+            </div>
+            <div className="product-discount">
+                {numDiscount > 0 ? (
+                    <>
+                        <label>Действующая скидка</label>
+                        <p>{numDiscount}%</p>
+                    </>
+                ) : (
+                    <label>Действующей скидки нет</label>
+                )}
             </div>
         </div>
-      </div>
     )
-  }
+}
